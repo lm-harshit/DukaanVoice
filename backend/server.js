@@ -5,7 +5,7 @@ const fs = require('fs')
 const path = require('path')
 
 const app = express()
-const PORT = 5000
+const PORT = process.env.PORT || 5000
 
 const DB_PATH = path.join(__dirname, 'data', 'db.json')
 
@@ -188,6 +188,6 @@ app.post('/api/transactions', (req, res) => {
   })
 })
 
-app.listen(PORT, () => {
+app.listen(PORT, '0.0.0.0', () => {
   console.log(`Server running on http://localhost:${PORT}`)
 })
