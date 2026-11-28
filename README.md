@@ -34,7 +34,7 @@ Prerequisite: Docker Desktop must be installed and running.
 
 1. Clone the repository:
 
-   git clone YOUR_REPOSITORY_URL
+   git clone https://github.com/lm-harshit/DukaanVoice.git
 
 2. Open the project directory:
 
