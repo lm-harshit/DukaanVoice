@@ -1,0 +1,174 @@
+{
+  "inventory": [
+    {
+      "name": "चावल",
+      "stock": 20,
+      "unit": "kg",
+      "threshold": 5
+    },
+    {
+      "name": "चीनी",
+      "stock": 12,
+      "unit": "kg",
+      "threshold": 5
+    },
+    {
+      "name": "आटा",
+      "stock": 62,
+      "unit": "kg",
+      "threshold": 5
+    },
+    {
+      "name": "दाल",
+      "stock": 8,
+      "unit": "kg",
+      "threshold": 5
+    },
+    {
+      "name": "तेल",
+      "stock": 15,
+      "unit": "L",
+      "threshold": 5
+    },
+    {
+      "name": "नमक",
+      "stock": 8,
+      "unit": "kg",
+      "threshold": 5
+    },
+    {
+      "name": "दूध",
+      "stock": 20,
+      "unit": "packets",
+      "threshold": 5
+    },
+    {
+      "name": "बिस्कुट",
+      "stock": 20,
+      "unit": "packets",
+      "threshold": 5
+    },
+    {
+      "name": "Test Item",
+      "stock": 10,
+      "unit": "packets",
+      "threshold": 2
+    }
+  ],
+  "transactions": [
+    {
+      "name": "चावल - 2 किलो",
+      "time": "2026-11-28T16:03:11.480Z",
+      "amount": 500,
+      "type": "Sale"
+    },
+    {
+      "name": "चावल - 5 किलो",
+      "time": "2026-11-28T16:00:15.528Z",
+      "amount": 200,
+      "type": "Sale"
+    },
+    {
+      "name": "आटा - 5 किलो",
+      "time": "Just now",
+      "amount": 50,
+      "type": "Sale"
+    },
+    {
+      "name": "चीनी - 2 किलो",
+      "time": "Just now",
+      "amount": 100,
+      "type": "Sale"
+    },
+    {
+      "name": "आटा - 5 किलो",
+      "time": "Just now",
+      "amount": 200,
+      "type": "Sale"
+    },
+    {
+      "name": "आटा - 50 किलो",
+      "time": "Just now",
+      "amount": 5000,
+      "type": "Purchase"
+    },
+    {
+      "name": "नमक - 5 किलो",
+      "time": "Just now",
+      "amount": 200,
+      "type": "Purchase"
+    },
+    {
+      "name": "दुकान का किराया",
+      "time": "Just now",
+      "amount": 1200,
+      "type": "Expense"
+    },
+    {
+      "name": "चीनी - 4 किलो",
+      "time": "Just now",
+      "amount": 200,
+      "type": "Sale"
+    },
+    {
+      "name": "आटा - 10 किलो",
+      "time": "Just now",
+      "amount": 200,
+      "type": "Purchase"
+    },
+    {
+      "name": "बिजली का बिल",
+      "time": "Just now",
+      "amount": 1200,
+      "type": "Expense"
+    },
+    {
+      "name": "चावल - 5 किलो",
+      "time": "Just now",
+      "amount": 250,
+      "type": "Purchase"
+    },
+    {
+      "name": "चावल - 2 किलो",
+      "time": "Just now",
+      "amount": 120,
+      "type": "Sale"
+    },
+    {
+      "name": "चावल - 2 किलो",
+      "time": "Just now",
+      "amount": 2,
+      "type": "Sale"
+    },
+    {
+      "name": "Rice - 2 kg",
+      "time": "Just now",
+      "amount": 120,
+      "type": "Sale"
+    },
+    {
+      "name": "Rice - 5 kg",
+      "time": "Today, 10:30 AM",
+      "amount": 300,
+      "type": "Sale"
+    },
+    {
+      "name": "Cooking Oil - 2 L",
+      "time": "Today, 10:15 AM",
+      "amount": 280,
+      "type": "Sale"
+    },
+    {
+      "name": "Milk - 10 packets",
+      "time": "Today, 09:45 AM",
+      "amount": 300,
+      "type": "Purchase"
+    },
+    {
+      "name": "Electricity bill",
+      "time": "Today, 09:00 AM",
+      "amount": 1200,
+      "type": "Expense"
+    }
+  ]
+}

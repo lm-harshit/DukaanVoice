@@ -1,0 +1,19 @@
+
+services:
+  backend:
+    build: ./backend
+    container_name: dukaanvoice-backend
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./backend/data:/app/data
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    container_name: dukaanvoice-frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
