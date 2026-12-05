@@ -23,6 +23,7 @@ let client
 let db
 let inventoryCollection
 let transactionsCollection
+let connectionPromise
 
 class HttpError extends Error {
   constructor(status, message) {
@@ -41,6 +42,7 @@ const getInventory = async (session) => {
 
 const getTransactions = async (session) => {
   const options = session ? { session } : {}
+
   const items = await transactionsCollection
     .find({}, options)
     .sort({ time: -1 })
@@ -73,6 +75,50 @@ const seedDatabase = async () => {
     console.log('Initial transactions imported from db.json')
   }
 }
+
+// Reusable MongoDB connection for local and Vercel environments
+const connectDatabase = async () => {
+  if (!connectionPromise) {
+    connectionPromise = (async () => {
+      if (!MONGODB_URI) {
+        throw new Error('MONGODB_URI environment variable is missing')
+      }
+
+      client = new MongoClient(MONGODB_URI, {
+        maxPoolSize: 10,
+        serverSelectionTimeoutMS: 10000
+      })
+
+      await client.connect()
+
+      db = client.db(DB_NAME)
+
+      inventoryCollection = db.collection('inventory')
+      transactionsCollection = db.collection('transactions')
+
+      console.log('Connected to MongoDB successfully!')
+    })().catch(async (error) => {
+      if (client) {
+        await client.close().catch(() => {})
+      }
+
+      connectionPromise = null
+      throw error
+    })
+  }
+
+  return connectionPromise
+}
+
+// Ensure MongoDB is connected before processing requests
+app.use(async (req, res, next) => {
+  try {
+    await connectDatabase()
+    next()
+  } catch (error) {
+    next(error)
+  }
+})
 
 // Health check
 app.get('/', (req, res) => {
@@ -286,7 +332,7 @@ app.post('/api/transactions', async (req, res, next) => {
   }
 })
 
-// Error handling
+// Centralized error handling
 app.use((err, req, res, next) => {
   console.error('API Error:', err.message)
 
@@ -295,33 +341,25 @@ app.use((err, req, res, next) => {
   })
 })
 
-// Connect to MongoDB before starting the server
+// Start server for local development and Docker
 const startServer = async () => {
   try {
-    if (!MONGODB_URI) {
-      throw new Error('MONGODB_URI environment variable is missing')
-    }
-
-    client = new MongoClient(MONGODB_URI)
-
-    await client.connect()
-
-    db = client.db(DB_NAME)
-
-    inventoryCollection = db.collection('inventory')
-    transactionsCollection = db.collection('transactions')
-
+    await connectDatabase()
     await seedDatabase()
-
-    console.log('Connected to MongoDB successfully!')
 
     app.listen(PORT, '0.0.0.0', () => {
       console.log(`DukaanVoice server running on port ${PORT}`)
     })
   } catch (error) {
-    console.error('Server startup failed:', error)
+    console.error('Server startup failed:', error.message)
     process.exit(1)
   }
 }
 
-startServer()
+// Traditional server startup only outside Vercel
+if (require.main === module && !process.env.VERCEL) {
+  startServer()
+}
+
+// Export Express application for Vercel
+module.exports = app
