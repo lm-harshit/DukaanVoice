@@ -1,128 +1,202 @@
-
+require('dotenv').config()
 const express = require('express')
 const cors = require('cors')
+const { MongoClient } = require('mongodb')
 const fs = require('fs')
 const path = require('path')
 
 const app = express()
 const PORT = process.env.PORT || 5000
 
-const DB_PATH = path.join(__dirname, 'data', 'db.json')
+const MONGODB_URI = process.env.MONGODB_URI
+const DB_NAME = process.env.MONGODB_DB_NAME || 'dukaanvoice'
 
-app.use(cors())
+app.use(cors({
+  origin: process.env.FRONTEND_URL
+    ? process.env.FRONTEND_URL.split(',').map(url => url.trim())
+    : true
+}))
+
 app.use(express.json())
 
-const readDatabase = () => {
-  const data = fs.readFileSync(DB_PATH, 'utf8')
-  return JSON.parse(data)
+let client
+let db
+let inventoryCollection
+let transactionsCollection
+
+class HttpError extends Error {
+  constructor(status, message) {
+    super(message)
+    this.status = status
+  }
 }
 
-const writeDatabase = (data) => {
-  fs.writeFileSync(DB_PATH, JSON.stringify(data, null, 2))
+const clean = ({ _id, ...document }) => document
+
+const getInventory = async (session) => {
+  const options = session ? { session } : {}
+  const items = await inventoryCollection.find({}, options).toArray()
+  return items.map(clean)
 }
 
+const getTransactions = async (session) => {
+  const options = session ? { session } : {}
+  const items = await transactionsCollection
+    .find({}, options)
+    .sort({ time: -1 })
+    .toArray()
+
+  return items.map(clean)
+}
+
+// Import existing db.json data only when collections are empty.
+const seedDatabase = async () => {
+  const seedPath = path.join(__dirname, 'data', 'db.json')
+
+  if (!fs.existsSync(seedPath)) {
+    console.log('No db.json seed file found. Starting with empty collections.')
+    return
+  }
+
+  const existingData = JSON.parse(fs.readFileSync(seedPath, 'utf8'))
+
+  const inventoryCount = await inventoryCollection.countDocuments()
+  const transactionCount = await transactionsCollection.countDocuments()
+
+  if (inventoryCount === 0 && existingData.inventory?.length) {
+    await inventoryCollection.insertMany(existingData.inventory)
+    console.log('Initial inventory imported from db.json')
+  }
+
+  if (transactionCount === 0 && existingData.transactions?.length) {
+    await transactionsCollection.insertMany(existingData.transactions)
+    console.log('Initial transactions imported from db.json')
+  }
+}
+
+// Health check
 app.get('/', (req, res) => {
   res.json({
-    message: 'DukaanVoice backend is running!'
+    message: 'DukaanVoice backend is running!',
+    database: 'MongoDB'
   })
 })
 
-app.get('/api/data', (req, res) => {
-  const data = readDatabase()
-  res.json(data)
+// Get all dashboard data
+app.get('/api/data', async (req, res, next) => {
+  try {
+    const [inventory, transactions] = await Promise.all([
+      getInventory(),
+      getTransactions()
+    ])
+
+    res.json({ inventory, transactions })
+  } catch (error) {
+    next(error)
+  }
 })
 
-app.get('/api/inventory', (req, res) => {
-  const data = readDatabase()
-  res.json(data.inventory)
+// Get inventory
+app.get('/api/inventory', async (req, res, next) => {
+  try {
+    res.json(await getInventory())
+  } catch (error) {
+    next(error)
+  }
 })
 
-app.post('/api/inventory', (req, res) => {
-  const { name, stock, unit, threshold } = req.body
+// Add inventory item
+app.post('/api/inventory', async (req, res, next) => {
+  try {
+    const { name, stock, unit, threshold } = req.body
 
-  if (
-    !name ||
-    !unit ||
-    !Number.isFinite(stock) ||
-    stock < 0 ||
-    !Number.isFinite(threshold) ||
-    threshold < 0
-  ) {
-    return res.status(400).json({
-      message: 'Please provide valid product details'
+    if (
+      typeof name !== 'string' ||
+      !name.trim() ||
+      typeof unit !== 'string' ||
+      !unit.trim() ||
+      !Number.isFinite(stock) ||
+      stock < 0 ||
+      !Number.isFinite(threshold) ||
+      threshold < 0
+    ) {
+      throw new HttpError(400, 'Please provide valid product details')
+    }
+
+    const existingItem = await inventoryCollection.findOne({
+      name: {
+        $regex: `^${name.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`,
+        $options: 'i'
+      }
     })
-  }
 
-  const data = readDatabase()
+    if (existingItem) {
+      throw new HttpError(400, 'Product already exists')
+    }
 
-  const existingItem = data.inventory.find(
-    item => item.name.toLowerCase() === name.trim().toLowerCase()
-  )
+    const newItem = {
+      name: name.trim(),
+      stock,
+      unit: unit.trim(),
+      threshold
+    }
 
-  if (existingItem) {
-    return res.status(400).json({
-      message: 'Product already exists'
+    await inventoryCollection.insertOne(newItem)
+
+    res.status(201).json({
+      message: 'Product added successfully',
+      inventory: await getInventory()
     })
+  } catch (error) {
+    next(error)
   }
-
-  const newItem = {
-    name: name.trim(),
-    stock,
-    unit: unit.trim(),
-    threshold
-  }
-
-  data.inventory.push(newItem)
-  writeDatabase(data)
-
-  res.status(201).json({
-    message: 'Product added successfully',
-    inventory: data.inventory
-  })
 })
 
-app.put('/api/inventory/:name', (req, res) => {
-  const { stock } = req.body
+// Update stock
+app.put('/api/inventory/:name', async (req, res, next) => {
+  try {
+    const { stock } = req.body
 
-  if (!Number.isFinite(stock) || stock < 0) {
-    return res.status(400).json({
-      message: 'Invalid stock quantity'
+    if (!Number.isFinite(stock) || stock < 0) {
+      throw new HttpError(400, 'Invalid stock quantity')
+    }
+
+    const item = await inventoryCollection.findOne({
+      name: req.params.name
     })
-  }
 
-  const data = readDatabase()
+    if (!item) {
+      throw new HttpError(404, 'Product not found')
+    }
 
-  const item = data.inventory.find(
-    product => product.name === req.params.name
-  )
+    await inventoryCollection.updateOne(
+      { _id: item._id },
+      { $set: { stock } }
+    )
 
-  if (!item) {
-    return res.status(404).json({
-      message: 'Product not found'
+    res.json({
+      message: 'Stock updated successfully',
+      inventory: await getInventory()
     })
+  } catch (error) {
+    next(error)
   }
-
-  item.stock = stock
-
-  writeDatabase(data)
-
-  res.json({
-    message: 'Stock updated successfully',
-    inventory: data.inventory
-  })
 })
 
-app.get('/api/transactions', (req, res) => {
-  const data = readDatabase()
-  res.json(data.transactions)
+// Get transactions
+app.get('/api/transactions', async (req, res, next) => {
+  try {
+    res.json(await getTransactions())
+  } catch (error) {
+    next(error)
+  }
 })
 
-app.post('/api/transactions', (req, res) => {
-  console.log('Received request:', req.body)
-
+// Add transaction
+app.post('/api/transactions', async (req, res, next) => {
   const { name, amount, type, product, quantity } = req.body
 
-  if (!name || !amount || !type) {
+  if (typeof name !== 'string' || !name.trim() || !amount || !type) {
     return res.status(400).json({
       message: 'Missing required transaction details'
     })
@@ -134,12 +208,6 @@ app.post('/api/transactions', (req, res) => {
     })
   }
 
-  const data = readDatabase()
-
-  const matchedItem = data.inventory.find(
-    item => item.name === product
-  )
-
   const parsedAmount = Number(amount)
   const parsedQuantity = Number(quantity)
 
@@ -149,45 +217,111 @@ app.post('/api/transactions', (req, res) => {
     })
   }
 
-  if (type !== 'Expense') {
-    if (
-      !matchedItem ||
-      !Number.isFinite(parsedQuantity) ||
-      parsedQuantity <= 0
-    ) {
-      return res.status(400).json({
-        message: 'Invalid product or quantity'
-      })
-    }
-
-    if (type === 'Sale' && matchedItem.stock < parsedQuantity) {
-      return res.status(400).json({
-        message: `Insufficient stock! Only ${matchedItem.stock} ${matchedItem.unit} available.`
-      })
-    }
-
-    matchedItem.stock += type === 'Sale'
-      ? -parsedQuantity
-      : parsedQuantity
+  const newTransaction = {
+    name: name.trim(),
+    time: new Date().toISOString(),
+    amount: parsedAmount,
+    type
   }
 
-  const newTransaction = {
-  name,
-  time: new Date().toISOString(),
-  amount: parsedAmount,
-  type
-}
+  const session = client.startSession()
 
-  data.transactions.unshift(newTransaction)
-  writeDatabase(data)
+  try {
+    let inventoryAfter = []
 
-  res.status(201).json({
-    message: 'Transaction saved successfully',
-    transaction: newTransaction,
-    inventory: data.inventory
+    await session.withTransaction(async () => {
+      if (type !== 'Expense') {
+        if (
+          typeof product !== 'string' ||
+          !Number.isFinite(parsedQuantity) ||
+          parsedQuantity <= 0
+        ) {
+          throw new HttpError(400, 'Invalid product or quantity')
+        }
+
+        const matchedItem = await inventoryCollection.findOne(
+          { name: product },
+          { session }
+        )
+
+        if (!matchedItem) {
+          throw new HttpError(400, 'Invalid product or quantity')
+        }
+
+        if (type === 'Sale' && matchedItem.stock < parsedQuantity) {
+          throw new HttpError(
+            400,
+            `Insufficient stock! Only ${matchedItem.stock} ${matchedItem.unit} available.`
+          )
+        }
+
+        const stockChange = type === 'Sale'
+          ? -parsedQuantity
+          : parsedQuantity
+
+        await inventoryCollection.updateOne(
+          { _id: matchedItem._id },
+          { $inc: { stock: stockChange } },
+          { session }
+        )
+      }
+
+      await transactionsCollection.insertOne(
+        newTransaction,
+        { session }
+      )
+
+      inventoryAfter = await getInventory(session)
+    })
+
+    res.status(201).json({
+      message: 'Transaction saved successfully',
+      transaction: newTransaction,
+      inventory: inventoryAfter
+    })
+  } catch (error) {
+    next(error)
+  } finally {
+    await session.endSession()
+  }
+})
+
+// Error handling
+app.use((err, req, res, next) => {
+  console.error('API Error:', err.message)
+
+  res.status(err.status || 500).json({
+    message: err.status ? err.message : 'Internal server error'
   })
 })
 
-app.listen(PORT, '0.0.0.0', () => {
-  console.log(`Server running on http://localhost:${PORT}`)
-})
+// Connect to MongoDB before starting the server
+const startServer = async () => {
+  try {
+    if (!MONGODB_URI) {
+      throw new Error('MONGODB_URI environment variable is missing')
+    }
+
+    client = new MongoClient(MONGODB_URI)
+
+    await client.connect()
+
+    db = client.db(DB_NAME)
+
+    inventoryCollection = db.collection('inventory')
+    transactionsCollection = db.collection('transactions')
+
+    await seedDatabase()
+
+    console.log('Connected to MongoDB successfully!')
+
+    app.listen(PORT, '0.0.0.0', () => {
+      console.log(`DukaanVoice server running on port ${PORT}`)
+    })
+  } catch (error) {
+    console.error('Server startup failed:', error)
+    process.exit(1)
+  }
+}
+
+startServer()

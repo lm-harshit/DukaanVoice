@@ -5,6 +5,11 @@ services:
     container_name: dukaanvoice-backend
     ports:
       - "5000:5000"
+    env_file:
+      - ./backend/.env
+    environment:
+      MONGODB_DB_NAME: dukaanvoice
+      PORT: 5000
     volumes:
       - ./backend/data:/app/data
     restart: unless-stopped
