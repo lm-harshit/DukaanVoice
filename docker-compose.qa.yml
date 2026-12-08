@@ -1,0 +1,27 @@
+services:
+  mongo:
+    image: mongo:8
+    command: ["mongod", "--replSet", "dvqa", "--bind_ip_all"]
+    healthcheck:
+      test: ["CMD-SHELL", "mongosh --quiet --eval 'try { if (!rs.status().ok) quit(1) } catch { rs.initiate({_id:\"dvqa\",members:[{_id:0,host:\"mongo:27017\"}]}); quit(1) }; if (!db.hello().isWritablePrimary) quit(1)'"]
+      interval: 3s
+      timeout: 4s
+      retries: 35
+    volumes:
+      - qa-mongo:/data/db
+  backend:
+    env_file: !reset []
+    environment:
+      NODE_ENV: development
+      SECURE_COOKIES: "false"
+      MONGODB_URI: mongodb://mongo:27017/?replicaSet=dvqa
+      MONGODB_DB_NAME: dukaanvoice_release_qa
+      FRONTEND_URL: http://localhost:${DUKAANVOICE_QA_PORT:-3018},http://127.0.0.1:${DUKAANVOICE_QA_PORT:-3018}
+    depends_on:
+      mongo:
+        condition: service_healthy
+  frontend:
+    ports: !override
+      - "127.0.0.1:${DUKAANVOICE_QA_PORT:-3018}:80"
+volumes:
+  qa-mongo:
