@@ -1,24 +1,28 @@
-
 services:
   backend:
     build: ./backend
-    container_name: dukaanvoice-backend
-    ports:
-      - "5000:5000"
     env_file:
       - ./backend/.env
     environment:
-      MONGODB_DB_NAME: dukaanvoice
       PORT: 5000
-    volumes:
-      - ./backend/data:/app/data
+      TRUST_PROXY: 1
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5000/api/health').then(r=>{if(!r.ok)process.exitCode=1}).catch(()=>{process.exitCode=1})"]
+      interval: 5s
+      timeout: 8s
+      retries: 10
     restart: unless-stopped
 
   frontend:
     build: ./frontend
-    container_name: dukaanvoice-frontend
     ports:
-      - "3000:80"
+      - "127.0.0.1:3000:80"
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/api/health"]
+      interval: 5s
+      timeout: 8s
+      retries: 10
     restart: unless-stopped
