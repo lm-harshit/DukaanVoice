@@ -83,7 +83,7 @@ Final checks passed for 104 frontend tests, ESLint, the production build, the au
 - Captured and reviewed every workspace page at desktop and mobile sizes. Refined small-screen report totals, profile actions, navigation and inventory edit access.
 - Both browser journeys finished with three invoices, 11 kg rice, 7 tea packets, ₹410 sales, ₹248.57 COGS, ₹161.43 gross profit, ₹164.20 cash flow and ₹40 credit.
 - Ran 104 frontend tests, backend integrations, ESLint, the production build and production-dependency audits. Legacy import preserved its source. The full synthetic MongoDB archive restored to a separate replica set and matched source metrics.
-- A clean local review uses its own Compose project. Hosted staging, actual microphone testing and independent GST review remain open.
+- A clean local review uses its own Compose project. Physical microphone testing and independent GST review remain open.
 
 ## GitHub release and V2 staging
 
@@ -91,4 +91,6 @@ Final checks passed for 104 frontend tests, ESLint, the production build, the au
 - Prepared separate V2 staging configuration with a dedicated Atlas database and a same-origin HTTPS API. Cloud verification remains separate from the completed local QA.
 
 - Published `v2` and annotated `v1.0.0`. Both V1 production aliases reported Git commit `eac1ab2` on `main`, and both public URLs returned HTTP 200 after the push.
-- Created the separate V2 Hobby projects, confirmed Node.js 22.x, verified `v2` branch tracking and reserved both V2 aliases. V2 builds are held while the scoped Atlas credential is pending. V1 deployment configuration is unchanged.
+- Deployed both V2 Hobby projects from `v2` on Node.js 22.x. Loading PDFKit through its native ESM entry point fixed the Vercel startup failure and passed the isolated backend regression suite.
+- Verified MongoDB readiness through both V2 HTTPS aliases, secure session flags, anonymous API rejection, origin enforcement, supplier credit and partial repayment, and cross-shop read/write isolation using synthetic data. Both V1 public endpoints returned HTTP 200 after the V2 deployment.
+- Passed live desktop and mobile browser journeys with synthetic shops. Covered registration, session persistence, restricted employees, inventory, typed voice transcripts and confirmation, customer credit, multi-product PDF invoices, reports, exports, and logout and re-login. Physical microphone and speaker verification remain pending. See the [live staging results](docs/v2-staging.md#live-verification-on-9-december-2026).
