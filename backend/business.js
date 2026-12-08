@@ -1,5 +1,4 @@
 const { createHash, randomUUID } = require('node:crypto')
-const PDFDocument = require('pdfkit')
 const { pipeline } = require('node:stream/promises')
 
 const fail = (message, status = 400) => { throw Object.assign(new Error(message), { status }) }
@@ -382,6 +381,7 @@ function register(app, context) {
   route('get', '/invoices/:id/pdf', async (req, res) => {
     const invoice = await col('invoices').findOne({ _id: req.params.id })
     if (!invoice) fail('Invoice not found', 404)
+    const { default: PDFDocument } = await import('pdfkit')
     const doc = new PDFDocument({ margin: 44, size: 'A4' })
     res.type('application/pdf')
     res.setHeader('Content-Disposition', 'inline; filename="' + invoice.number + '.pdf"')

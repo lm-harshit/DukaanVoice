@@ -1,6 +1,5 @@
 const { randomBytes, randomUUID, createHash } = require('node:crypto')
 const bcrypt = require('bcryptjs')
-const PDFDocument = require('pdfkit')
 const { EJSON } = require('mongodb').BSON
 const { pipeline } = require('node:stream/promises')
 const { Readable } = require('node:stream')
@@ -227,6 +226,7 @@ function register(app, context, initializeBusiness) {
       const bytes = Buffer.from(match[2], 'base64')
       if (match[1] === 'png' ? bytes.subarray(0, 8).toString('hex') !== '89504e470d0a1a0a' : bytes.subarray(0, 3).toString('hex') !== 'ffd8ff') fail('Upload a valid image')
       let image
+      const { default: PDFDocument } = await import('pdfkit')
       try { image = new PDFDocument({ autoFirstPage: false }).openImage(bytes) }
       catch { fail('Upload a valid image') }
       if (!image.width || !image.height || image.width > 1600 || image.height > 1600) fail('Use a logo up to 1600 pixels per side')
