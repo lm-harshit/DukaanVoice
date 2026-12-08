@@ -242,7 +242,7 @@ The [release verification matrix](docs/release-qa.md) covers the desktop and mob
 
 | Version | Git ref | Presentation entry |
 | --- | --- | --- |
-| V1 | [main](https://github.com/lm-harshit/DukaanVoice/tree/main) | [Frontend](https://dukaan-voice-opal.vercel.app/) · [Backend](https://dukaanvoice-backend.vercel.app/) |
-| V2 | Branch `v2` | Staging uses a separate Vercel frontend and backend with an isolated Atlas database. See the [V2 staging runbook](docs/v2-staging.md). |
+| V1 | [main](https://github.com/lm-harshit/DukaanVoice/tree/main) · [v1.0.0](https://github.com/lm-harshit/DukaanVoice/tree/v1.0.0) | [Frontend](https://dukaan-voice-opal.vercel.app/) · [Backend](https://dukaanvoice-backend.vercel.app/) |
+| V2 | [v2](https://github.com/lm-harshit/DukaanVoice/tree/v2) | Staging uses a separate Vercel frontend and backend with an isolated Atlas database. See the [V2 staging runbook](docs/v2-staging.md). |
 
 The V2 staging runbook records the cloud setup and validation gates. Use synthetic data for presentation shops. The [local QA matrix](docs/release-qa.md) documents the verified containerized release candidate.

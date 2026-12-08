@@ -89,3 +89,6 @@ Final checks passed for 104 frontend tests, ESLint, the production build, the au
 
 - Verified the repository remote and recorded the V1 frontend and backend public entry points.
 - Prepared separate V2 staging configuration with a dedicated Atlas database and a same-origin HTTPS API. Cloud verification remains separate from the completed local QA.
+
+- Published `v2` and annotated `v1.0.0`. Both V1 production aliases reported Git commit `eac1ab2` on `main`, and both public URLs returned HTTP 200 after the push.
+- Created the separate V2 Hobby projects, confirmed Node.js 22.x, verified `v2` branch tracking and reserved both V2 aliases. V2 builds are held while the scoped Atlas credential is pending. V1 deployment configuration is unchanged.

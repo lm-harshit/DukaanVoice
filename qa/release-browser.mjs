@@ -7,7 +7,9 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 const host = new URL(process.env.DUKAANVOICE_QA_URL || 'http://localhost:3018')
-assert.ok(['localhost', '127.0.0.1'].includes(host.hostname), 'Browser QA requires an isolated loopback application')
+const local = ['localhost', '127.0.0.1'].includes(host.hostname)
+const staging = host.origin === 'https://dukaanvoice-v2.vercel.app' && process.env.DUKAANVOICE_LIVE_STAGING_TEST === '1'
+assert.ok(local || staging, 'Browser QA requires loopback or explicit opt-in for the approved V2 staging origin')
 assert.equal((await fetch(new URL('/api/health', host))).status, 200)
 const folder = process.env.DUKAANVOICE_QA_ARTIFACTS || join(tmpdir(), 'DukaanVoice-Release-QA-Screenshots')
 await mkdir(folder, { recursive: true })
